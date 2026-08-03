@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Strikeboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <header class="topbar">
+        <a class="brand" href="#"><span class="brand-mark">S</span> strikeboard</a>
+        <nav aria-label="Primary">
+          <a class="active" href="#chain">Chain</a><a href="#scanner">Scanner</a><a href="#ideas">Trade ideas</a>
+        </nav>
+        <div class="market-status"><span></span> Market open <b>09:42:18 ET</b></div>
+      </header>
+
+      <section class="command-bar" aria-label="Option chain controls">
+        <label class="symbol-search"><span>⌕</span><input id="symbolInput" value="SPY" maxlength="8" aria-label="Underlying symbol" /><kbd>/</kbd></label>
+        <div class="underlying"><span>Last</span><strong id="underlyingPrice">592.31</strong><em id="underlyingChange">+2.14 · +0.36%</em></div>
+        <div class="control-group expiry-tabs" id="expiryTabs" aria-label="Expiry">
+          <button class="selected" data-expiry="2026-08-07">Aug 07 <small>7 DTE</small></button>
+          <button data-expiry="2026-08-14">Aug 14 <small>14 DTE</small></button>
+          <button data-expiry="2026-08-21">Aug 21 <small>21 DTE</small></button>
+        </div>
+        <div class="control-group"><button id="strikeRange" class="range-button">± 10 strikes⌄</button></div>
+        <button id="refreshButton" class="icon-button" title="Refresh chain" aria-label="Refresh chain">↻</button>
+      </section>
+
+      <section class="stats" aria-label="Market statistics">
+        <div><span>IV Rank</span><strong>24.8 <small>%</small></strong></div>
+        <div><span>IV Percentile</span><strong>38.2 <small>%</small></strong></div>
+        <div><span>30d IV</span><strong>16.4 <small>%</small></strong></div>
+        <div><span>Put / Call</span><strong>0.91</strong></div>
+        <div><span>Expected move</span><strong>± 15.86 <small>(2.7%)</small></strong></div>
+      </section>
+
+      <section class="workspace">
+        <div class="section-head"><div><p class="eyebrow">Option chain</p><h1><span id="chainSymbol">SPY</span> · Aug 07, 2026 <small>7 days</small></h1></div><p class="source-status" id="sourceStatus">Demo market data</p></div>
+        <div class="chain-tools">
+          <div class="legend"><span class="call-dot"></span> Calls <i></i><span class="put-dot"></span> Puts</div>
+          <div class="view-controls"><button class="selected">Greeks</button><button>Volume</button><button>Open interest</button></div>
+          <label class="toggle"><input type="checkbox" id="liquidOnly" checked /><span></span> Liquid only</label>
+        </div>
+        <div class="chain-frame">
+          <table id="chainTable">
+            <thead><tr><th colspan="5" class="calls-title">CALLS</th><th class="strike-title">STRIKE</th><th colspan="5" class="puts-title">PUTS</th></tr><tr class="labels"><th>Δ</th><th>IV</th><th>Bid</th><th>Ask</th><th>Vol / OI</th><th></th><th>Δ</th><th>IV</th><th>Bid</th><th>Ask</th><th>Vol / OI</th></tr></thead>
+            <tbody id="chainBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="ideas" id="ideas">
+        <div class="section-head"><div><p class="eyebrow">Strategy finder</p><h2>Possible trades</h2></div><button class="text-button">Filter ideas</button></div>
+        <div class="idea-grid" id="ideaGrid"></div>
+      </section>
+    </main>
+    <template id="ideaTemplate"><article class="idea-card"><div class="idea-top"><span class="strategy"></span><span class="tag"></span></div><h3></h3><p class="legs"></p><div class="idea-metrics"></div><button class="build-button">Build order <span>→</span></button></article></template>
+    <script src="app.js"></script>
+  </body>
+</html>

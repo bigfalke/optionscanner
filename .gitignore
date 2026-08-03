@@ -1,0 +1,15 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Deployment and tooling output
+.vercel/
+node_modules/
+dist/
+coverage/
+
+# Local editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
