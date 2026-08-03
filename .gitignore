@@ -2,11 +2,11 @@
 .env
 .env.*
 !.env.example
+dist/
 
 # Deployment and tooling output
 .vercel/
 node_modules/
-dist/
 coverage/
 
 # Local editor and OS files

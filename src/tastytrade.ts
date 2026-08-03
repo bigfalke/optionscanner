@@ -1,0 +1,89 @@
+import type { TastytradeConfig } from './config.js';
+
+export type TastytradeEnvelope<T> = { data: T };
+
+export type TastytradeAccount = {
+  'account-number': string;
+  nickname: string;
+  'account-type-name': string;
+};
+
+export type AccountList = { items: Array<{ account: TastytradeAccount; 'authority-level': string }> };
+
+export type Position = {
+  symbol: string;
+  'instrument-type': string;
+  'underlying-symbol': string;
+  quantity: string;
+  'quantity-direction': string;
+};
+
+export type Positions = { items: Position[] };
+export type AccountBalance = Record<string, string | number | boolean | null>;
+export type AccountBalances = { items?: AccountBalance[] } & AccountBalance;
+
+export type OptionStrike = {
+  'strike-price': string;
+  call?: string;
+  put?: string;
+  'call-streamer-symbol'?: string;
+  'put-streamer-symbol'?: string;
+};
+
+export type OptionExpiration = {
+  'expiration-date': string;
+  'days-to-expiration': number;
+  strikes: OptionStrike[];
+};
+
+export type NestedOptionChain = {
+  'underlying-symbol': string;
+  expirations: OptionExpiration[];
+};
+
+export class TastytradeApiError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+export class TastytradeClient {
+  constructor(private readonly config: TastytradeConfig) {}
+
+  isConfigured(): boolean {
+    return Boolean(this.config.token);
+  }
+
+  async accounts(): Promise<AccountList> {
+    return this.get('/customers/me/accounts');
+  }
+
+  async balances(accountNumber: string): Promise<AccountBalances> {
+    return this.get(`/accounts/${encodeURIComponent(accountNumber)}/balances`);
+  }
+
+  async positions(accountNumber: string): Promise<Positions> {
+    return this.get(`/accounts/${encodeURIComponent(accountNumber)}/positions`);
+  }
+
+  async optionChain(symbol: string): Promise<{ items: NestedOptionChain[] }> {
+    return this.get(`/option-chains/${encodeURIComponent(symbol)}/nested`);
+  }
+
+  private async get<T>(path: string): Promise<T> {
+    if (!this.config.token) throw new TastytradeApiError(503, 'Tastytrade is not configured. Set TASTY_ACCESS_TOKEN or TASTY_SESSION_TOKEN on the server.');
+
+    const headers: Record<string, string> = {
+      Authorization: this.config.token,
+      'User-Agent': this.config.userAgent,
+      Accept: 'application/json'
+    };
+    if (this.config.acceptVersion) headers['Accept-Version'] = this.config.acceptVersion;
+
+    const upstream = await fetch(`${this.config.apiBase}${path}`, { headers });
+    if (!upstream.ok) {
+      throw new TastytradeApiError(upstream.status, `Tastytrade request failed with status ${upstream.status}.`);
+    }
+    return (await upstream.json() as TastytradeEnvelope<T>).data;
+  }
+}

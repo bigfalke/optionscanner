@@ -1,17 +1,32 @@
 # Strikeboard
 
-A compact options-chain and trade-idea dashboard prepared for Tastytrade's Open API. It runs as a dependency-free static app for interface work and includes a Vercel serverless boundary for broker access.
+A compact options-chain and trade-idea dashboard prepared for Tastytrade's Open API. The dashboard is served by a small TypeScript service that keeps broker credentials on the server.
 
 ## Run locally
 
-Open `index.html` directly to explore the demo dashboard. A local static server is preferable for the refresh action, although it will gracefully remain in demo mode without the API endpoint.
+Install dependencies and start the app:
+
+```powershell
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`. Until credentials are configured, the chain view remains in demo mode and `/api/health` reports `tastytradeConfigured: false`.
 
 ## Connect Tastytrade
 
-1. Deploy to Vercel (or move `api/chain.js` into your preferred backend).
-2. Set `TASTY_SESSION_TOKEN` only in server-side environment variables. Do not expose it in browser JavaScript.
-3. Optionally set `TASTY_API_BASE` for certification/sandbox and `TASTY_ACCEPT_VERSION` to the currently supported API version.
+1. Copy `.env.example` to `.env` and keep the default sandbox base URL.
+2. Set a server-only `TASTY_ACCESS_TOKEN` or `TASTY_SESSION_TOKEN` after authenticating with Tastytrade. Do not expose it in browser JavaScript or commit it.
+3. Verify the connection with `GET /api/tasty/accounts`, then use the typed read-only endpoints for balances, positions, and nested option chains.
 4. Implement a server-side DXLink client that subscribes to the `streamer-symbol` values from the chain response, then exposes a narrow, authenticated quote feed to the browser. The REST option-chain endpoint provides instruments; live bid/ask/Greeks belong on the streaming feed.
+
+Available read-only endpoints:
+
+- `GET /api/health`
+- `GET /api/tasty/accounts`
+- `GET /api/tasty/accounts/{account-number}/balances`
+- `GET /api/tasty/accounts/{account-number}/positions`
+- `GET /api/tasty/chain?symbol=SPY`
 
 The Tastytrade Open API supports the `GET /option-chains/{underlying_symbol}` chain endpoint, and its official documentation describes sandbox access and streaming market data: https://developer.tastytrade.com/basic-api-usage/
 
