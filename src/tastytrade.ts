@@ -1,6 +1,8 @@
 import type { TastytradeConfig } from './config.js';
 
 export type TastytradeEnvelope<T> = { data: T };
+export type TastytradeUser = { email: string; username: string; 'external-id': string };
+type SessionResponse = { user: TastytradeUser; 'session-token': string };
 
 export type TastytradeAccount = {
   'account-number': string;
@@ -48,10 +50,37 @@ export class TastytradeApiError extends Error {
 }
 
 export class TastytradeClient {
-  constructor(private readonly config: TastytradeConfig) {}
+  private token?: string;
+  private user?: TastytradeUser;
+
+  constructor(private readonly config: TastytradeConfig) {
+    this.token = config.token;
+  }
 
   isConfigured(): boolean {
-    return Boolean(this.config.token);
+    return Boolean(this.token);
+  }
+
+  connection(): { configured: boolean; user?: TastytradeUser } {
+    return this.user ? { configured: this.isConfigured(), user: this.user } : { configured: this.isConfigured() };
+  }
+
+  async login(login: string, password: string): Promise<TastytradeUser> {
+    const upstream = await fetch(`${this.config.apiBase}/sessions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': this.config.userAgent, Accept: 'application/json' },
+      body: JSON.stringify({ login, password, 'remember-me': false })
+    });
+    if (!upstream.ok) throw new TastytradeApiError(upstream.status, 'Tastytrade sign-in was not accepted. Check the sandbox credentials and try again.');
+    const session = (await upstream.json() as TastytradeEnvelope<SessionResponse>).data;
+    this.token = session['session-token'];
+    this.user = session.user;
+    return session.user;
+  }
+
+  logout(): void {
+    this.token = this.config.token;
+    this.user = undefined;
   }
 
   async accounts(): Promise<AccountList> {
@@ -71,10 +100,10 @@ export class TastytradeClient {
   }
 
   private async get<T>(path: string): Promise<T> {
-    if (!this.config.token) throw new TastytradeApiError(503, 'Tastytrade is not configured. Set TASTY_ACCESS_TOKEN or TASTY_SESSION_TOKEN on the server.');
+    if (!this.token) throw new TastytradeApiError(503, 'Tastytrade is not connected. Sign in with sandbox credentials or set a server-side token.');
 
     const headers: Record<string, string> = {
-      Authorization: this.config.token,
+      Authorization: this.token,
       'User-Agent': this.config.userAgent,
       Accept: 'application/json'
     };

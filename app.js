@@ -41,6 +41,31 @@ async function loadChain() {
   } catch { renderRows(); status.textContent = 'Demo market data'; }
 }
 renderRows(); renderIdeas();
+const connectionButton = document.querySelector('#connectionButton');
+const connectDialog = document.querySelector('#connectDialog');
+const connectForm = document.querySelector('#connectForm');
+const connectionLabel = document.querySelector('#connectionLabel');
+const connectionError = document.querySelector('#connectionError');
+const connectSubmit = document.querySelector('#connectSubmit');
+function setConnectionState(connected, user) {
+  connectionLabel.textContent = connected ? `Sandbox: ${user?.username || 'connected'}` : 'Connect sandbox';
+}
+async function loadConnectionState() {
+  try { const response = await fetch('/api/health'); const state = await response.json(); setConnectionState(state.configured, state.user); }
+  catch { setConnectionState(false); }
+}
+connectionButton.addEventListener('click', () => { connectionError.textContent = ''; connectDialog.showModal(); });
+connectForm.addEventListener('submit', async event => {
+  event.preventDefault(); connectionError.textContent = ''; connectSubmit.disabled = true; connectSubmit.textContent = 'Connecting...';
+  try {
+    const response = await fetch('/api/tasty/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: document.querySelector('#tastyLogin').value, password: document.querySelector('#tastyPassword').value }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Unable to connect.');
+    document.querySelector('#tastyPassword').value = ''; setConnectionState(true, result.user); connectDialog.close();
+  } catch (error) { connectionError.textContent = error.message; }
+  finally { connectSubmit.disabled = false; connectSubmit.textContent = 'Connect sandbox'; }
+});
+loadConnectionState();
 document.querySelector('#refreshButton').addEventListener('click', loadChain);
 document.querySelector('#symbolInput').addEventListener('keydown', event => { if (event.key === 'Enter') loadChain(); });
 document.querySelector('#liquidOnly').addEventListener('change', event => { if (!event.target.checked) renderRows(demoRows); });

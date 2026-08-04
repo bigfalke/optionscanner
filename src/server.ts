@@ -13,6 +13,18 @@ function json(response: ServerResponse, status: number, body: unknown): void {
   response.end(JSON.stringify(body));
 }
 
+async function readJsonBody(request: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 8_192) throw new TastytradeApiError(413, 'Request body is too large.');
+    chunks.push(chunk);
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>; }
+  catch { throw new TastytradeApiError(400, 'Request body must be valid JSON.'); }
+}
+
 function accountNumberFrom(pathname: string, resource: 'balances' | 'positions'): string | undefined {
   const match = pathname.match(new RegExp(`^/api/tasty/accounts/([A-Za-z0-9-]+)/${resource}$`));
   return match?.[1];
@@ -21,10 +33,24 @@ function accountNumberFrom(pathname: string, resource: 'balances' | 'positions')
 async function handleApi(request: IncomingMessage, response: ServerResponse, url: URL): Promise<boolean> {
   const { pathname, searchParams } = url;
   if (pathname === '/api/health') {
-    json(response, 200, { service: 'strikeboard', tastytradeConfigured: client.isConfigured(), environment: getTastytradeConfig().apiBase });
+    json(response, 200, { service: 'strikeboard', ...client.connection(), environment: getTastytradeConfig().apiBase });
     return true;
   }
   try {
+    if (request.method === 'POST' && pathname === '/api/tasty/session') {
+      const body = await readJsonBody(request);
+      const login = typeof body.login === 'string' ? body.login.trim() : '';
+      const password = typeof body.password === 'string' ? body.password : '';
+      if (!login || !password) { json(response, 400, { error: 'Enter a sandbox username/email and password.' }); return true; }
+      const user = await client.login(login, password);
+      json(response, 200, { connected: true, user });
+      return true;
+    }
+    if (request.method === 'DELETE' && pathname === '/api/tasty/session') {
+      client.logout();
+      json(response, 200, { connected: false });
+      return true;
+    }
     if (pathname === '/api/tasty/accounts') { json(response, 200, await client.accounts()); return true; }
     const balancesAccount = accountNumberFrom(pathname, 'balances');
     if (balancesAccount) { json(response, 200, await client.balances(balancesAccount)); return true; }
@@ -54,9 +80,9 @@ function serveStatic(response: ServerResponse, pathname: string): void {
 
 const server = createServer(async (request, response) => {
   const url = new URL(request.url || '/', `http://${request.headers.host || 'localhost'}`);
-  if (request.method !== 'GET') { json(response, 405, { error: 'Method not allowed.' }); return; }
   if (await handleApi(request, response, url)) return;
+  if (request.method !== 'GET') { json(response, 405, { error: 'Method not allowed.' }); return; }
   serveStatic(response, url.pathname);
 });
 
-server.listen(port, () => console.log(`Strikeboard is running at http://localhost:${port}`));
+server.listen(port, '127.0.0.1', () => console.log(`Strikeboard is running at http://localhost:${port}`));

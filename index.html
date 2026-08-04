@@ -16,7 +16,7 @@
         <nav aria-label="Primary">
           <a class="active" href="#chain">Chain</a><a href="#scanner">Scanner</a><a href="#ideas">Trade ideas</a>
         </nav>
-        <div class="market-status"><span></span> Market open <b>09:42:18 ET</b></div>
+        <button class="market-status" id="connectionButton"><span></span><b id="connectionLabel">Connect sandbox</b></button>
       </header>
 
       <section class="command-bar" aria-label="Option chain controls">
@@ -59,6 +59,16 @@
         <div class="idea-grid" id="ideaGrid"></div>
       </section>
     </main>
+    <dialog class="connect-dialog" id="connectDialog">
+      <form id="connectForm" method="dialog">
+        <div class="dialog-head"><div><p class="eyebrow">Tastytrade sandbox</p><h2>Connect account</h2></div><button class="close-button" value="cancel" aria-label="Close">x</button></div>
+        <label>Username or email<input id="tastyLogin" name="login" autocomplete="username" required /></label>
+        <label>Password<input id="tastyPassword" name="password" type="password" autocomplete="current-password" required /></label>
+        <p class="connection-note">Your credentials are sent only from this local server to Tastytrade. The session expires when the server stops.</p>
+        <p class="connection-error" id="connectionError" role="alert"></p>
+        <button class="connect-button" id="connectSubmit" type="submit">Connect sandbox</button>
+      </form>
+    </dialog>
     <template id="ideaTemplate"><article class="idea-card"><div class="idea-top"><span class="strategy"></span><span class="tag"></span></div><h3></h3><p class="legs"></p><div class="idea-metrics"></div><button class="build-button">Build order <span>→</span></button></article></template>
     <script src="app.js"></script>
   </body>
